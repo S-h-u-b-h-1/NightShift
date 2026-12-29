@@ -1,0 +1,7 @@
+{
+ "brand":"Night Shift",
+ "networks":[{"name":"night_shift","front_man":"coordinator","hocon":"./shift.network.json","description":"Replan six fictional food donation pickups after a delay.","sample_queries":["Which stops can we serve at a delay of 15 minutes with capacity 60?"]}],
+ "llm_router":{"base_url":"https://api.otari.ai/api/v1","byok_router":"https://api.otari.ai/api/v1","mock":false},
+ "allowed_peers":[], "peer_policy":{"mode":"closed","deny_origins":[]},
+ "actions":{"version":1,"module":"./site-actions.js","agentTools":["read_offers","compare_shift"]}
+}

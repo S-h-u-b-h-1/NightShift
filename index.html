@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Night Shift • Dispatch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f7f0;color:#1b3532;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1110px,92%);margin:auto;padding:25px 0}header,nav,.line,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #b9c5be;padding-bottom:18px}header strong{font-size:24px;letter-spacing:-1px}header b{display:inline-block;padding:2px 9px;color:#ccf56d;background:#193b34;border-radius:100%;margin-right:5px}
+small,label{font-size:13px;color:#4c665f}.k{font:700 12px ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.4px}h1,h2,h3,p{margin:0}h1{font-size:clamp(30px,4vw,54px);line-height:1.1;letter-spacing:-1.8px;margin:34px 0 12px}h2{font-size:21px;letter-spacing:-.5px;margin-bottom:10px}h3{font-size:16px}
+.hero{display:grid;grid-template-columns:1.5fr 1fr;margin:28px 0 24px;border-radius:15px;background:#183b34;color:white;overflow:hidden}
+.controls{background:#e7ecde;padding:26px;color:#183b34}.score{padding:26px 32px}.score strong{font-size:clamp(58px,7vw,90px);font-weight:550;color:#d7ff83;line-height:1.35;letter-spacing:-3px}
+button,input,textarea,select{font:inherit;border-radius:6px;border:1px solid #96a9a2;background:#fffefa;padding:8px 12px;color:inherit;max-width:100%}button{cursor:pointer;font-size:14px;font-weight:600}button:hover{background:#ddedc3}.solid,.solid:hover{background:#1b4138;color:white}button:disabled{opacity:.6}input[type=range]{width:100%;padding:0;margin:16px 0 22px;accent-color:#194935}select{font-size:14px}label{font-size:15px;font-weight:500}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:38px;margin:28px 0}section{min-width:0}.row{padding:15px 0;border-bottom:1px solid #d3dcd4;justify-content:flex-start}.row em{margin-left:auto;font-style:normal;text-align:right;font-size:14px}.row i{width:28px;height:28px;text-align:center;background:#dceac4;border-radius:50%;font:600 13px/28px monospace}.risk{color:#a3492b}.defer{border-top:1px solid #bfcbc3;padding:12px 0}.defer p{font-size:14px;color:#86492e}details{padding:8px 0;font-size:14px;color:#466159}summary{cursor:pointer;font-weight:600}
+#chat{background:#e8efea;padding:24px;border-radius:14px}#chat small{display:block;margin-bottom:8px}textarea{width:100%;display:block;margin:10px 0;min-height:76px}#reply{white-space:pre-wrap;margin-top:10px}footer{padding:20px 0;color:#587168;font-size:13px}
+@media(max-width:720px){.hero,.grid{grid-template-columns:1fr}.controls,.score,#chat{padding:18px}.row em{font-size:12px}.row{gap:8px}.row small{font-size:12px}input[type=password]{width:100%}}
+@media print{#chat,button,.controls{display:none}.hero,.score,.score strong{background:white;color:#183b34}}
+#csv{font:14px/1.45 monospace}#editor{margin:12px 0;border-block:1px solid #cad6d3;padding:14px 0}#issue{color:#704025;margin:8px 0}#editor p{max-width:75ch}#editor summary{font-size:16px}#chat[hidden]{display:none}@media print{#editor{display:none}} </style>
+<main><header><strong><b>↗</b> Night Shift</strong><span class="k">Food rescue &nbsp; / &nbsp; Simulation</span><button onclick="window.print()">Print route</button></header>
+<h1>Where should the van go next?</h1><p>One van. Up to eight offers. Each load must return to the hub before its window closes.</p>
+<div class="hero"><div class="score" aria-live="polite"><span class="k" id="when">Evening route</span><div><strong id="total"></strong> portions planned</div><p id="impact"></p></div>
+<div class="controls"><div class="line"><label for="delay">Departure delay</label><b id="minutes"></b></div><input id="delay" type="range" min="0" max="120" value="0">
+<div class="line"><label for="cap">Portions per trip</label><select id="cap"><option>32</option><option>42</option><option>48</option><option selected>60</option></select></div>
+<nav style="margin-top:20px"><button id="late" class="solid">Try a 25 min delay</button><button id="reset">Reset</button></nav></div></div>
+<div class="line"><div><b id="greedy"></b><details><summary>Compare the largest-first route</summary><p id="baseline"></p><small>Both routes use the same delay and capacity. Ties go to the earlier cutoff in this comparison.</small></details></div><button id="export">Save plan as JSON</button></div>
+<details id="editor"><summary>Change the offers · <span id="mode"></span></summary>
+<p>Paste one to eight fictional stops. Use minutes from 18:00. For example, a cutoff of 90 means back at the hub by 19:30. Each trip includes unloading. Use anonymous site labels. Custom data stays on this device and disables AI.</p><textarea spellcheck="false" rows="8" id="csv" aria-label="Offers CSV"></textarea><button id="apply" class="solid">Plan these offers</button> <button id="sample">Restore sample</button><p id="issue" role="alert"></p></details>
+<div class="grid"><section><h2 id="count"></h2><div id="path"></div></section><section><h2>Deferred offers</h2><div id="skipped"></div></section></div>
+<section id="chat"><h2>Ask the coordinator</h2><small>The planner above works offline. Optional AI uses your own Otari API key. Sending transmits the question and simulation to Otari and may use paid credits. Use sample data only. Keys stay in memory for this tab.</small>
+<div class="line"><input data-agent-check="key" id="key" type="password" autocomplete="off" aria-label="Otari key" placeholder="Otari key"><button data-agent-check="key-save" id="remember">Use for this tab</button><button id="forget">Clear key</button></div>
+<textarea id="prompt" data-agent-check="input" aria-label="Ask the coordinator" placeholder="How does a late start change the plan?"></textarea>
+<button id="send" data-agent-check="send" class="solid">Send</button><p id="reply" role="status"></p></section>
+<footer>Planning simulation. This tool compares timing and capacity only. A coordinator must verify food handling, routing and availability before any real pickup. No dispatches are sent.</footer></main>
+<script type="module">
+import {review,clock,offers,parseOffers,sampleCSV} from './planner.mjs';
+import {ask} from './runtime.js';
+const $=id=>document.getElementById(id);
+let manifest=offers,lastRoute,version=0;
+$('csv').value=sampleCSV();
+function draw(){
+ version++;
+ const x=review(+$('delay').value,+$('cap').value,manifest);lastRoute=x;
+ $('greedy').textContent=x.greedy.units+' portions if the van takes the largest ready load first. The planned route adds '+(x.units-x.greedy.units)+'.';
+ $('baseline').textContent=x.greedy.path.join(' → ')||'No eligible pickup';
+ $('mode').textContent=manifest===offers?'Sample · 6 sites':'Local scenario · '+manifest.length+' sites';
+ $('chat').hidden=manifest!==offers;
+ $('minutes').textContent=x.delay+' min';$('when').textContent=clock(x.delay)+' departure · '+x.checked+' feasible sequences';
+ $('total').textContent=x.units;$('impact').textContent=(x.baseline-x.units)+' fewer portions than an on-time start at this capacity.';
+ $('count').textContent='Proposed route · '+x.path.length+' trips';
+ $('path').innerHTML=x.path.map((o,i)=>'<div class="row"><i>'+(i+1)+'</i><div><h3>'+o.name+'</h3><small>'+clock(o.start)+' → '+clock(o.end)+' · due '+clock(o.cutoff)+'</small></div><em>'+o.units+' portions<br><small class="'+(o.slack<6?'risk':'')+'">'+o.slack+' min spare</small></em></div>').join('')||'No offer fits. Try an earlier departure or a larger van.';
+ $('skipped').innerHTML=x.skipped.map(o=>'<div class="defer"><h3>'+o.name+' · '+o.units+'</h3><p>'+o.reason+'</p>'+(o.alternative.length?'<details><summary>See alternate route</summary>'+o.alternative.join(' → ')+'</details>':'')+'</div>').join('')||'All offers fit.';
+ $('reply').textContent='';
+}
+$('delay').oninput=$('cap').onchange=draw;$('late').onclick=()=>{$('delay').value=25;draw()};$('reset').onclick=()=>{$('delay').value=0;$('cap').value=60;draw()};draw();
+$('apply').onclick=()=>{try{manifest=parseOffers($('csv').value);$('issue').textContent='Using imported offers. Changes stay local.';draw()}catch(e){$('issue').textContent=e.message+' Last valid plan kept.'}};
+$('sample').onclick=()=>{manifest=offers;$('csv').value=sampleCSV();$('issue').textContent='';draw()};
+$('export').onclick=()=>{
+ const report={unit:'minutes after 18:00',policy:'one van, return by cutoff, no dispatch',offers:manifest,...lastRoute};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));a.download='nightshift-plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+};
+let token='';
+$('remember').onclick=()=>{token=$('key').value.trim();$('key').value='';$('reply').textContent=token?'Key set for this tab.':'No key set.'};
+$('forget').onclick=()=>{token='';$('key').value='';$('reply').textContent='Cleared.'};
+$('send').onclick=async()=>{
+ if(manifest!==offers)return;const snapshot=version;
+ const prompt=$('prompt').value.trim(),key=$('key').value.trim()||token;
+ if(!key||!prompt){$('reply').textContent='Enter a question and a key to use the optional assistant.';return}
+ const state='Current delay '+$('delay').value+', capacity '+$('cap').value+'. ';
+ $('send').disabled=true;$('reply').textContent='Checking the route…';
+ try{const answer=await ask(state+prompt,key,config,network);if(version===snapshot)$('reply').textContent=state+answer}
+ catch(e){if(version===snapshot)$('reply').textContent='Unable to obtain the AI response. Check model access and credits. The planner still works.'}
+ finally{$('send').disabled=false}
+};
+const config=await (await fetch('./agent-manifest.json')).json();
+const network=await (await fetch(config.networks[0].hocon)).json();
+</script></html>
