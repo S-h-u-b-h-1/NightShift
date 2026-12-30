@@ -34,3 +34,15 @@ Paste up to eight anonymous offers in the editor. The assistant is disabled when
 The public deployment should serve the files in this folder unchanged. Run the official checker from the organizer's repository against the actual deployment. A local file fixture cannot verify browser behavior, CORS or live model access.
 
 Code and fictional input data are available under the MIT license.
+
+### 30 December: model output checks
+
+The assistant validates operation schemas before dispatching them to the local planner and allows at most five provider exchanges and six operation calls per question. Returned advice is labelled as model output; the separate deterministic receipt gives each calculated route's actual units, finish times and deferrals. If the model never invokes the solver, a clear notice asks the reader to use the local planner. This is an evidence display, not a guarantee that the model's prose is accurate. Fourteen scripted regression cases include malformed arguments, unknown operations, a misleading final model response and the request budget. No live model calls were made.
+
+To run the organizer's current checker locally (from an official agentic-web checkout):
+```sh
+python3 serve_local.py
+# in a second terminal, from the checker repository:
+node conformance/check_site.mjs http://127.0.0.1:8081/ --local-site --scripted-only --json
+```
+The checker at organizer commit 7d00d2bb923befe3646601a513a8fcd0c816bb74 could not start in the restricted execution environment because Node's network-interface enumeration was unavailable. The hosted and funded model checks remain outstanding. Do not include secrets in reports.
